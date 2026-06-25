@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="Herrick Care"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#1F4E79"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon.png"/>
+<title>Herrick Care</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;background:#F0F4F8;}
+#app{height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+.screen{display:none;flex:1;flex-direction:column;overflow:hidden;}
+.screen.active{display:flex;}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:11px 11px 80px;}
+::-webkit-scrollbar{display:none;}
+input,select,textarea,button{font-family:inherit;}
+button{cursor:pointer;}
+
+/* Loading overlay */
+#loading{position:fixed;inset:0;background:#1F4E79;display:flex;align-items:center;justify-content:center;z-index:999;flex-direction:column;gap:10px;}
+#loading .spin{width:30px;height:30px;border:3px solid rgba(255,255,255,.3);border-top-color:white;border-radius:50%;animation:spin .8s linear infinite;}
+#loading p{color:rgba(255,255,255,.7);font-size:12px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* Header */
+.hdr{background:#1F4E79;color:white;padding:14px 15px 11px;flex-shrink:0;}
+.hdr-row{display:flex;justify-content:space-between;align-items:flex-start;}
+.hdr-eyebrow{font-size:9px;letter-spacing:3px;opacity:.6;margin-bottom:2px;}
+.hdr-title{font-size:18px;font-weight:800;}
+.hdr-sub{font-size:10px;opacity:.7;margin-top:1px;}
+.hdr-right{font-size:11px;text-align:right;margin-top:2px;}
+.saved{color:#7DEFA1;font-weight:700;}
+
+/* Progress bar */
+.prog-bar-wrap{background:#1a3a5c;padding:5px 15px;flex-shrink:0;}
+.prog-label{display:flex;justify-content:space-between;font-size:9px;color:rgba(255,255,255,.5);margin-bottom:3px;}
+.prog-track{background:rgba(255,255,255,.15);border-radius:3px;height:3px;}
+.prog-fill{height:3px;border-radius:3px;transition:width .3s;}
+
+/* Tabs */
+.tabs{display:flex;flex-shrink:0;}
+.tab-dark{background:#162F4A;}
+.tab-slate{background:#223d57;}
+.tab-mid{background:#2a4a63;}
+.tab-light{background:#F0F4F8;border-bottom:2px solid #E0E8F0;}
+.tab{flex:1;border:none;padding:8px 3px 6px;font-size:10px;font-weight:700;letter-spacing:.5px;background:transparent;color:rgba(255,255,255,.55);border-top:3px solid transparent;}
+.tab.active{background:white;color:#1F4E79;border-top:3px solid #E67E22;}
+.tab.done{border-top:3px solid #27AE60;}
+.tab-light .tab{color:#7A90A8;background:transparent;border-top:none;border-bottom:2px solid transparent;padding:7px 8px;font-size:10px;}
+.tab-light .tab.active{color:#1F4E79;background:white;border-bottom:2px solid #1F4E79;}
+
+/* Cards */
+.card{background:white;border-radius:8px;margin-bottom:7px;padding:10px 12px;border:1px solid #E0E8F0;}
+.card.green{background:#E8F5E9;border-color:#A5D6A7;opacity:.7;}
+.card.incident{background:#FFF5F5;border-color:#FFCCCC;}
+.card.navy{background:#1F4E79;}
+.card.clickable{cursor:pointer;}
+
+/* Checkbox */
+.chk{min-width:19px;height:19px;border-radius:4px;background:white;border:2px solid #BDD0E0;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.chk.checked{background:#27AE60;border-color:#27AE60;}
+.chk-mark{color:white;font-size:10px;font-weight:900;display:none;}
+.chk.checked .chk-mark{display:block;}
+
+/* Priority badges */
+.badge{font-size:7px;font-weight:800;letter-spacing:.8px;padding:2px 4px;border-radius:3px;color:white;}
+.badge.URGENT{background:#C0392B;}
+.badge.HIGH{background:#E67E22;}
+.badge.MEDIUM{background:#2E75B6;}
+.badge.LOW{background:#27AE60;}
+.badge.cat{background:#EBF3FB;color:#1F4E79;font-size:8px;}
+.badge.inc{background:#C0392B;}
+
+/* Forms */
+.field{margin-bottom:8px;}
+.field-label{font-size:9.5px;font-weight:700;color:#7A90A8;margin-bottom:3px;}
+input[type=date],input[type=time],select,textarea{width:100%;padding:6px 8px;border-radius:6px;border:1px solid #D0DCE8;font-size:12px;background:white;box-sizing:border-box;}
+textarea{resize:vertical;}
+.dur-grid{display:flex;flex-wrap:wrap;gap:4px;}
+.dur-btn{padding:4px 8px;border-radius:5px;border:none;font-size:10.5px;background:#EBF3FB;color:#1F4E79;}
+.dur-btn.active{background:#1F4E79;color:white;font-weight:700;}
+
+/* Buttons */
+.btn{border:none;border-radius:8px;font-size:11px;font-weight:700;padding:9px;cursor:pointer;}
+.btn-navy{background:#1F4E79;color:white;}
+.btn-outline{background:white;color:#666;border:1px solid #D0DCE8;}
+.btn-ghost{background:transparent;color:#2E75B6;border:2px dashed #2E75B6;width:100%;padding:11px;border-radius:8px;font-size:12px;font-weight:700;margin-top:2px;}
+.btn-red-sm{background:#FFF0F0;border:none;border-radius:5px;color:#C0392B;font-size:10px;font-weight:700;padding:3px 5px;}
+.btn-blue-sm{background:#EBF3FB;border:none;border-radius:5px;color:#1F4E79;font-size:9.5px;font-weight:700;padding:3px 5px;white-space:nowrap;}
+.btn-save{background:#27AE60;color:white;border:none;border-radius:8px;font-size:13px;font-weight:800;padding:12px;width:100%;margin-top:6px;}
+.btn-save:active{background:#1e8449;}
+
+/* Bottom nav */
+#bottom-nav{background:white;border-top:1px solid #E0E8F0;display:flex;flex-shrink:0;box-shadow:0 -2px 8px rgba(0,0,0,.08);}
+.nav-btn{flex:1;border:none;background:transparent;padding:9px 4px 11px;display:flex;flex-direction:column;align-items:center;gap:2px;}
+.nav-icon{font-size:19px;line-height:1;}
+.nav-label{font-size:9px;font-weight:700;letter-spacing:.3px;color:#9AA8B8;}
+.nav-btn.active .nav-label{color:#1F4E79;}
+.nav-dot{width:18px;height:2px;background:#E67E22;border-radius:2px;display:none;}
+.nav-btn.active .nav-dot{display:block;}
+
+/* Print button */
+.btn-print{background:#EBF3FB;border:none;border-radius:7px;color:#1F4E79;font-size:11px;font-weight:700;padding:6px 11px;cursor:pointer;display:flex;align-items:center;gap:4px;}
+.btn-print:active{background:#d0e4f5;}
+
+/* ── PRINT STYLES ── */
+#print-area{display:none;}
+
+@media print {
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #loading, #app { display: none !important; }
+  #print-area {
+    display: block !important;
+    font-family: 'Georgia', serif;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+
+  .pr-page {
+    width: 100%;
+    max-width: 7in;
+    margin: 0 auto;
+    padding: 0.55in 0.6in 0.6in;
+    page-break-after: always;
+  }
+  .pr-page:last-child { page-break-after: avoid; }
+
+  /* Letterhead */
+  .pr-letterhead {
+    border-bottom: 2.5pt solid #1F4E79;
+    padding-bottom: 8pt;
+    margin-bottom: 12pt;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .pr-org { font-size: 7pt; letter-spacing: 2.5pt; color: #666; text-transform: uppercase; margin-bottom: 2pt; }
+  .pr-title { font-size: 18pt; font-weight: bold; color: #1F4E79; letter-spacing: -0.3pt; }
+  .pr-sub { font-size: 8pt; color: #555; margin-top: 2pt; }
+  .pr-meta { text-align: right; font-size: 8pt; color: #555; line-height: 1.6; }
+  .pr-meta strong { color: #1F4E79; font-size: 9pt; }
+
+  /* Recipient header */
+  .pr-recipient {
+    background: #1F4E79;
+    color: white;
+    padding: 6pt 10pt;
+    margin-bottom: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pr-rec-name { font-size: 11pt; font-weight: bold; letter-spacing: 0.2pt; }
+  .pr-rec-sub  { font-size: 7.5pt; opacity: 0.7; margin-top: 1pt; }
+  .pr-rec-stat { font-size: 9pt; font-weight: bold; text-align: right; }
+  .pr-rec-stat span { font-size: 7.5pt; font-weight: normal; opacity: 0.75; display: block; }
+
+  /* Incident banner */
+  .pr-incident-banner {
+    background: #C0392B;
+    color: white;
+    font-size: 8pt;
+    font-weight: bold;
+    letter-spacing: 1pt;
+    padding: 3pt 10pt;
+    text-transform: uppercase;
+  }
+
+  /* Task table */
+  .pr-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 10pt;
+    font-size: 9pt;
+  }
+  .pr-table thead tr {
+    background: #EBF3FB;
+  }
+  .pr-table th {
+    font-size: 7pt;
+    font-weight: bold;
+    letter-spacing: 1pt;
+    text-transform: uppercase;
+    color: #1F4E79;
+    padding: 4pt 6pt;
+    text-align: left;
+    border-bottom: 1pt solid #BDD0E0;
+  }
+  .pr-table td {
+    padding: 5pt 6pt;
+    border-bottom: 0.5pt solid #E8EEF4;
+    vertical-align: top;
+    line-height: 1.4;
+  }
+  .pr-table tr:last-child td { border-bottom: none; }
+  .pr-table tr.pr-incident-row td { background: #FFF5F5; }
+  .pr-table tr.pr-incident-row td:first-child {
+    border-left: 2.5pt solid #C0392B;
+  }
+  .pr-flag { font-size: 6.5pt; font-weight: bold; color: #C0392B; text-transform: uppercase; letter-spacing: .5pt; }
+  .pr-cat  { font-size: 7.5pt; color: #2E75B6; }
+  .pr-notes-cell { font-size: 8pt; color: #444; font-style: italic; margin-top: 2pt; }
+
+  /* Totals bar */
+  .pr-totals {
+    display: flex;
+    gap: 0;
+    border: 1pt solid #BDD0E0;
+    border-radius: 3pt;
+    overflow: hidden;
+    margin-bottom: 14pt;
+    font-size: 8.5pt;
+  }
+  .pr-total-cell {
+    flex: 1;
+    padding: 5pt 8pt;
+    border-right: 1pt solid #BDD0E0;
+    line-height: 1.4;
+  }
+  .pr-total-cell:last-child { border-right: none; }
+  .pr-total-label { font-size: 6.5pt; color: #777; text-transform: uppercase; letter-spacing: .8pt; }
+  .pr-total-val   { font-weight: bold; color: #1F4E79; font-size: 10pt; }
+
+  /* Spacer between recipients */
+  .pr-recipient-gap { height: 18pt; }
+
+  /* Signature block */
+  .pr-sig {
+    margin-top: 18pt;
+    border-top: 1pt solid #BDD0E0;
+    padding-top: 12pt;
+    display: flex;
+    gap: 24pt;
+  }
+  .pr-sig-field { flex: 1; }
+  .pr-sig-line  { border-bottom: 1pt solid #333; height: 20pt; margin-bottom: 4pt; }
+  .pr-sig-label { font-size: 7pt; color: #666; text-transform: uppercase; letter-spacing: .8pt; }
+
+  /* Footer */
+  .pr-footer {
+    margin-top: 12pt;
+    border-top: 0.5pt solid #CCC;
+    padding-top: 5pt;
+    font-size: 7pt;
+    color: #999;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* No-entries state */
+  .pr-empty {
+    padding: 12pt 10pt;
+    font-size: 9pt;
+    color: #777;
+    font-style: italic;
+    border: 0.5pt solid #DDD;
+    border-radius: 3pt;
+    margin-bottom: 10pt;
+  }
+}
+</style>
+</head>
+<body>
+<div id="loading"><div class="spin"></div><p>Loading your data…</p></div>
+<div id="app" style="display:none;">
+
+  <!-- CARE DIARY SCREEN -->
+  <div class="screen active" id="screen-diary">
+    <div class="hdr">
+      <div class="hdr-row">
+        <div><div class="hdr-eyebrow">HERRICK FAMILY — IHSS</div><div class="hdr-title">CARE DIARY</div><div class="hdr-sub">Reed Herrick · Caregiver</div></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:5px;">
+          <div class="hdr-right" id="diary-saved"></div>
+          <button class="btn-print" onclick="printDay()">🖨️ Print Day</button>
+        </div>
+      </div>
+    </div>
+    <div class="tabs tab-dark">
+      <button class="tab active" onclick="diaryTab('log',this)">📋 Log</button>
+      <button class="tab" onclick="diaryTab('history',this)">📅 History</button>
+    </div>
+    <div class="scroll" id="diary-scroll">
+      <div id="diary-log">
+        <div class="card" style="display:flex;align-items:center;gap:7px;margin-bottom:9px;">
+          <span style="font-size:13px;">📅</span>
+          <input type="date" id="diary-date" style="flex:1;border:none;font-size:12px;color:#1A2B3C;font-weight:600;background:transparent;outline:none;"/>
+        </div>
+        <div style="display:flex;gap:7px;margin-bottom:9px;">
+          <button class="btn btn-navy" id="rec-btn-0" onclick="selectRecipient(0)" style="flex:1;padding:8px 5px;">👨 Leslie<div id="rec-count-0" style="font-size:9px;opacity:.7;margin-top:1px;font-weight:400;"></div></button>
+          <button class="btn btn-outline" id="rec-btn-1" onclick="selectRecipient(1)" style="flex:1;padding:8px 5px;">👩 Myra<div id="rec-count-1" style="font-size:9px;opacity:.7;margin-top:1px;font-weight:400;"></div></button>
+        </div>
+        <div id="diary-summary" style="display:none;" class="card navy" style="margin-bottom:9px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="color:white;"><div id="sum-name" style="font-size:9px;opacity:.6;"></div><div id="sum-count" style="font-size:13px;font-weight:800;"></div></div>
+            <div id="sum-incident" style="display:none;background:#C0392B;border-radius:6px;padding:3px 8px;"><span style="color:white;font-size:10px;font-weight:700;"></span></div>
+          </div>
+        </div>
+        <div id="diary-entries"></div>
+        <button class="btn-ghost" id="add-entry-btn" onclick="showAddEntry()">+ Add Care Task</button>
+        <div id="add-entry-form" style="display:none;background:white;border-radius:8px;padding:12px;border:2px solid #2E75B6;margin-top:2px;">
+          <div style="font-size:11px;font-weight:800;color:#1F4E79;margin-bottom:9px;" id="form-title">New Entry</div>
+          <div class="field"><div class="field-label">TIME</div><input type="time" id="entry-time"/></div>
+          <div class="field"><div class="field-label">CATEGORY</div>
+            <select id="entry-cat" onchange="updateTaskOptions()">
+              <option>Personal Care</option><option>Mobility & Transfer</option><option>Bowel & Bladder</option>
+              <option>Meals</option><option>Medication</option><option>Domestic</option>
+              <option>Medical</option><option>Protective Supervision</option><option>Incidents</option>
+            </select>
+          </div>
+          <div class="field"><div class="field-label">TASK</div><select id="entry-task"><option value="">— Select task —</option></select></div>
+          <div class="field"><div class="field-label">DURATION</div>
+            <div class="dur-grid" id="dur-grid"></div>
+          </div>
+          <div class="field"><div class="field-label">NOTES (optional)</div><textarea id="entry-notes" rows="2" placeholder="Condition, response, difficulty level..."></textarea></div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;cursor:pointer;" onclick="toggleIncident()">
+            <div class="chk" id="incident-chk"><span class="chk-mark">✓</span></div>
+            <span id="incident-label" style="font-size:11px;color:#445;">Mark as incident / safety event</span>
+          </div>
+          <button class="btn-save" onclick="saveEntry()">💾 SAVE ENTRY</button>
+          <div style="display:flex;gap:6px;margin-top:7px;">
+            <button class="btn btn-outline" onclick="cancelEntry()" style="flex:1;">Cancel</button>
+          </div>
+        </div>
+      </div>
+      <div id="diary-history" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- ACTION PLAN SCREEN -->
+  <div class="screen" id="screen-plan">
+    <div class="hdr">
+      <div class="hdr-row">
+        <div><div class="hdr-eyebrow">HERRICK FAMILY — IHSS</div><div class="hdr-title">ACTION PLAN</div><div class="hdr-sub">Reed Herrick · (909) 720-2600</div></div>
+        <div class="hdr-right" id="plan-saved"></div>
+      </div>
+    </div>
+    <div class="prog-bar-wrap">
+      <div class="prog-label"><span id="plan-grand-label">Overall</span><span id="plan-grand-pct">0%</span></div>
+      <div class="prog-track"><div class="prog-fill" id="plan-grand-fill" style="background:#27AE60;width:0%"></div></div>
+    </div>
+    <div class="tabs tab-dark" id="week-tabs"></div>
+    <div class="prog-bar-wrap" style="background:#223d57;">
+      <div class="prog-label"><span id="plan-week-label"></span><span id="plan-week-pct"></span></div>
+      <div class="prog-track"><div class="prog-fill" id="plan-week-fill" style="background:#E67E22;width:0%"></div></div>
+    </div>
+    <div class="tabs tab-mid" id="day-tabs"></div>
+    <div class="tabs tab-light">
+      <button class="tab active" onclick="planTab('tasks',this)">✓ Tasks</button>
+      <button class="tab" onclick="planTab('notes',this)" id="notes-tab-btn">📝 Notes</button>
+    </div>
+    <div class="scroll">
+      <div id="plan-tasks-panel"></div>
+      <div id="plan-notes-panel" style="display:none;">
+        <div class="card navy" style="margin-bottom:10px;">
+          <div style="color:white;font-weight:800;font-size:13px;" id="notes-week-label">Week Notes</div>
+          <div style="color:rgba(255,255,255,.55);font-size:10px;margin-top:1px;">Confirmation numbers, contacts, case numbers</div>
+        </div>
+        <div id="notes-list"></div>
+        <div id="add-note-form" style="display:none;background:white;border-radius:8px;padding:11px;border:2px solid #1F4E79;margin-bottom:10px;">
+          <div style="font-size:11px;font-weight:800;color:#1F4E79;margin-bottom:8px;">New Note</div>
+          <input type="text" id="note-title" placeholder="Title (e.g. Medi-Cal Confirmation...)" style="margin-bottom:6px;"/>
+          <textarea id="note-body" rows="4" placeholder="Confirmation numbers, names, case numbers..."></textarea>
+          <button class="btn-save" onclick="saveNote()" style="margin-top:8px;">💾 SAVE NOTE</button>
+          <button class="btn btn-outline" onclick="cancelNote()" style="width:100%;margin-top:6px;">Cancel</button>
+        </div>
+        <button class="btn-ghost" onclick="showAddNote()">+ Add Note</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DOCS SCREEN -->
+  <div class="screen" id="screen-docs">
+    <div class="hdr">
+      <div class="hdr-row">
+        <div><div class="hdr-eyebrow">HERRICK FAMILY — IHSS</div><div class="hdr-title">IHSS PACKAGE</div><div class="hdr-sub">Reed Herrick · Authorized Representative</div></div>
+        <div class="hdr-right" id="docs-saved"></div>
+      </div>
+    </div>
+    <div class="prog-bar-wrap">
+      <div class="prog-label"><span id="docs-prog-label">0 items complete</span><span id="docs-prog-pct">0%</span></div>
+      <div class="prog-track"><div class="prog-fill" id="docs-prog-fill" style="background:#27AE60;width:0%"></div></div>
+    </div>
+    <div class="tabs tab-dark">
+      <button class="tab active" onclick="docsTab('docs',this)">📁 Docs</button>
+      <button class="tab" onclick="docsTab('checklist',this)">✅ To-Do</button>
+      <button class="tab" onclick="docsTab('contacts',this)">📞 Contacts</button>
+    </div>
+    <div class="scroll" id="docs-scroll">
+      <div id="docs-list"></div>
+      <div id="checklist-list" style="display:none;"></div>
+      <div id="contacts-list" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div id="bottom-nav">
+    <button class="nav-btn active" onclick="showScreen('diary',this)"><span class="nav-icon">📋</span><span class="nav-label">Care Diary</span><div class="nav-dot"></div></button>
+    <button class="nav-btn" onclick="showScreen('plan',this)"><span class="nav-icon">📅</span><span class="nav-label">Action Plan</span><div class="nav-dot"></div></button>
+    <button class="nav-btn" onclick="showScreen('docs',this)"><span class="nav-icon">📁</span><span class="nav-label">IHSS Package</span><div class="nav-dot"></div></button>
+  </div>
+</div>
+
+<!-- PRINT AREA (hidden on screen, shown only when printing) -->
+<div id="print-area"></div>
+
+<script>
+// ── STORAGE (window.storage API — persists across sessions) ──────────────────
+const store = {
+  async get(key, def = {}) {
+    try {
+      const r = await window.storage.get(key);
+      return r ? JSON.parse(r.value) : def;
+    } catch { return def; }
+  },
+  async set(key, val) {
+    try {
+      await window.storage.set(key, JSON.stringify(val));
+    } catch (e) { alert('Could not save: ' + e.message); }
+  }
+};
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const TASK_CATS = {
+  "Personal Care":["Bathing / Showering","Grooming / Hair","Oral Hygiene","Dressing / Undressing","Nail Care","Shaving"],
+  "Mobility & Transfer":["Ambulation Assistance","Transfer (Bed to Chair)","Transfer (Chair to Toilet)","Walker Assistance","Fall Prevention Support"],
+  "Bowel & Bladder":["Catheter Care (Leslie)","Incontinence Care","Bathroom Assistance"],
+  "Meals":["Meal Preparation","Meal Cleanup","Feeding Assistance","Snack Preparation"],
+  "Medication":["Medication Administration","Blood Sugar Monitoring (Leslie)","Medication Reminder","Pharmacy Pickup"],
+  "Domestic":["Laundry","Housekeeping / Sweeping","Dishes","Trash","Grocery Shopping","Errands"],
+  "Medical":["Medical Appointment Accompaniment","Vital Signs Monitoring","Wound Care","Medical Provider Communication"],
+  "Protective Supervision":["Supervision (Leslie — speech impairment)","Safety Check","Emergency Response","Confusion / Disorientation Episode"],
+  "Incidents":["Fall","Fall Risk Observed","Stroke Symptom (Leslie)","Pain Episode","Breathing Difficulty (Myra)","Medical Emergency","Other Incident"]
+};
+const DURATIONS = ["5 min","10 min","15 min","20 min","30 min","45 min","1 hr","1.5 hrs","2 hrs","2+ hrs"];
+const RECIPIENTS = ["Leslie George Herrick","Myra Jean Herrick"];
+
+const DOCS_LIST = [
+  {id:1,icon:"✉️",title:"Cover Letter",sub:"IHSS Introduction & Request"},
+  {id:2,icon:"🏥",title:"Medi-Cal Application",sub:"SAWS 2 Plus — Joint Household"},
+  {id:3,icon:"📋",title:"SOC 295 — Leslie",sub:"IHSS Application"},
+  {id:4,icon:"📋",title:"SOC 295 — Myra",sub:"IHSS Application"},
+  {id:5,icon:"🩺",title:"SOC 873 — Dr. Okazaki",sub:"Health Care Certification — Leslie"},
+  {id:6,icon:"🩺",title:"SOC 873 — Dr. Hathaway",sub:"Health Care Certification — Myra"},
+  {id:7,icon:"📄",title:"Care Summary — Leslie",sub:"IHSS Assessment Document"},
+  {id:8,icon:"📄",title:"Care Summary — Myra",sub:"IHSS Assessment Document"},
+  {id:9,icon:"📝",title:"SOC 2279 — Leslie",sub:"Live-In Overtime Exemption"},
+  {id:10,icon:"📝",title:"SOC 2279 — Myra",sub:"Live-In Overtime Exemption"},
+];
+const CHECKLIST_ITEMS = [
+  "Add Myra's SSN to all forms","Add Medicare ID numbers (both parents)",
+  "Add Medicare Part B premium amounts","Add vehicle info to Medi-Cal application",
+  "Leslie & Myra sign SOC 295 forms","Leslie & Myra sign SOC 2279 forms",
+  "Leslie & Myra sign Medi-Cal application","Reed sign cover letter & Medi-Cal as rep",
+  "Deliver SOC 873 to Dr. Okazaki","Deliver SOC 873 to Dr. Hathaway",
+  "Add Leslie's VA Claim # to SOC 295"
+];
+const CONTACTS_LIST = [
+  ["IHSS Office","1-888-822-9622"],["Orientation Hotline","8182067000"],
+  ["Medi-Cal / DPSS","18666133777"],["Dr. Okazaki & Dr. Hathaway","9096307938"],
+  ["PASC Office","8775654477"],["State Hearing (Appeals)","18009525253"]
+];
+const CONTACTS_DISPLAY = [
+  "1-888-822-9622","(818) 206-7000","1-866-613-3777",
+  "(909) 630-7938","(877) 565-4477","1-800-952-5253"
+];
+
+const WEEKS = [
+  {label:"WEEK 1",key:"herrick-week1-v2",days:[
+    {day:"MON",tasks:[
+      {p:"URGENT",t:"First Thing",x:"Call IHSS (1-888-822-9622) — confirm which district office serves zip 91711. Ask address, hours, appointment needed."},
+      {p:"URGENT",t:"Morning",x:"Call Dr. Okazaki (909) 630-7938 — alert SOC 873 coming for Leslie. Request completion within 30 days."},
+      {p:"URGENT",t:"Morning",x:"Call Dr. Hathaway (909) 630-7938 — alert SOC 873 coming for Myra. Request completion within 30 days."},
+      {p:"HIGH",t:"Morning",x:"Gather Medicare Part B premium statements for Leslie & Myra. Write amounts on Medi-Cal application by hand."},
+      {p:"HIGH",t:"Midday",x:"Print complete document package (Herrick_IHSS_Complete_Package.pdf)."},
+      {p:"HIGH",t:"Midday",x:"Have Leslie & Myra sign SOC 295 applications, SOC 2279 forms, and Medi-Cal application."},
+      {p:"HIGH",t:"Afternoon",x:"Sign cover letter and Medi-Cal application as authorized representative (Reed Herrick)."},
+      {p:"HIGH",t:"Afternoon",x:"Submit Medi-Cal application online at BenefitsCal.com — lock in application date before Wednesday."},
+      {p:"MEDIUM",t:"Afternoon",x:"Gather documents for Wednesday: photo ID, original Social Security card, all signed forms, SOC 873s."},
+    ]},
+    {day:"TUE",tasks:[
+      {p:"MEDIUM",t:"All Day",x:"Personal obligations — no IHSS tasks required. Medi-Cal submitted Monday. Wednesday visit is prepared."},
+      {p:"LOW",t:"If Time",x:"Optional: Call IHSS (1-888-822-9622) to confirm Wednesday logistics and if walk-ins are accepted."},
+    ]},
+    {day:"WED",tasks:[
+      {p:"URGENT",t:"Morning",x:"Go to assigned IHSS district office (zip 91711 — confirm Monday). Bring entire signed document package."},
+      {p:"URGENT",t:"Morning",x:"Submit both SOC 295 IHSS applications for Leslie and Myra."},
+      {p:"URGENT",t:"Morning",x:"Submit SOC 426 provider enrollment form. Bring photo ID + original Social Security card."},
+      {p:"URGENT",t:"Morning",x:"Submit both SOC 2279 Live-In Overtime Exemption forms signed by Leslie, Myra, and Reed."},
+      {p:"URGENT",t:"Morning",x:"Get fingerprinted for DOJ background check. Bring $32–$49 cash."},
+      {p:"HIGH",t:"Morning",x:"Hand-deliver SOC 873 forms to Dr. Okazaki and Dr. Hathaway on the way back. Stress 30-day deadline."},
+      {p:"HIGH",t:"Morning",x:"Submit cover letter and both care summaries to IHSS office for the home assessment file."},
+      {p:"HIGH",t:"Afternoon",x:"Call IHSS orientation hotline (818) 206-7000 — schedule provider orientation at earliest date."},
+      {p:"MEDIUM",t:"Afternoon",x:"Photograph all confirmation receipts from today's submissions."},
+      {p:"MEDIUM",t:"Afternoon",x:"Locate Leslie's VA award letter — confirm VA Claim # 1419881330 is current."},
+    ]},
+    {day:"THU",tasks:[
+      {p:"HIGH",t:"Morning",x:"Call DPSS Medi-Cal (1-866-613-3777) — confirm application received. Get reference number."},
+      {p:"HIGH",t:"Morning",x:"Call IHSS (1-888-822-9622) — confirm both SOC 295s received. Ask for assigned social worker name."},
+      {p:"HIGH",t:"Midday",x:"Follow up with both doctors — confirm SOC 873s being completed. Ask expected return date."},
+      {p:"MEDIUM",t:"Afternoon",x:"Begin care diary — log every task for Leslie and Myra with times. Continue daily until home assessment."},
+      {p:"MEDIUM",t:"Afternoon",x:"Write incident list with dates (falls, strokes, catheter care) to present at home assessment."},
+    ]},
+    {day:"FRI",tasks:[
+      {p:"HIGH",t:"Morning",x:"Attend IHSS provider orientation if scheduled — sign SOC 846 at the end. Bring all enrollment documents."},
+      {p:"HIGH",t:"Morning",x:"If orientation not scheduled: call (818) 206-7000 and lock in a date for next week."},
+      {p:"MEDIUM",t:"Midday",x:"Register at etimesheets.ihss.ca.gov — set up electronic timesheet account."},
+      {p:"MEDIUM",t:"Midday",x:"Complete SOC 829 (Direct Deposit form) — submit to IHSS to set up direct deposit."},
+      {p:"MEDIUM",t:"Afternoon",x:"Review home assessment prep notes. Rehearse descriptions of Leslie & Myra's worst days."},
+      {p:"LOW",t:"Afternoon",x:"Check BenefitsCal.com — confirm Medi-Cal status shows 'Received' or 'In Progress'."},
+    ]},
+  ]},
+  {label:"WEEK 2",key:"herrick-week2-v2",days:[
+    {day:"MON",tasks:[
+      {p:"URGENT",t:"First Thing",x:"Call IHSS orientation hotline (818) 206-7000 — lock in orientation date this week if not yet scheduled."},
+      {p:"URGENT",t:"Morning",x:"Call IHSS (1-888-822-9622) — confirm all Week 1 submissions received: SOC 295s, SOC 426, SOC 2279s."},
+      {p:"URGENT",t:"Morning",x:"Call DPSS Medi-Cal (1-866-613-3777) — confirm application processing. Ask estimated decision timeline."},
+      {p:"HIGH",t:"Midday",x:"Follow up with Dr. Okazaki (909) 630-7938 — confirm SOC 873 for Leslie being completed."},
+      {p:"HIGH",t:"Midday",x:"Follow up with Dr. Hathaway (909) 630-7938 — confirm SOC 873 for Myra being completed."},
+      {p:"MEDIUM",t:"Afternoon",x:"Update care diary — log all tasks for Leslie and Myra over the weekend with times."},
+    ]},
+    {day:"TUE",tasks:[
+      {p:"URGENT",t:"Morning",x:"Attend IHSS provider orientation if scheduled today — bring photo ID, Social Security card, all enrollment docs. Sign SOC 846 at end."},
+      {p:"HIGH",t:"Morning",x:"Ask IHSS for assigned social worker's name and direct number."},
+      {p:"HIGH",t:"Midday",x:"Call assigned social worker — introduce yourself, ask when home assessment will be scheduled."},
+      {p:"MEDIUM",t:"Afternoon",x:"Log in to etimesheets.ihss.ca.gov — verify account linked to both Leslie and Myra."},
+      {p:"MEDIUM",t:"Afternoon",x:"Submit SOC 829 (Direct Deposit) to IHSS if not already done. Attach voided check or bank info."},
+    ]},
+    {day:"WED",tasks:[
+      {p:"HIGH",t:"Morning",x:"Review Leslie's care needs assessment — know all documented conditions and hour estimates cold."},
+      {p:"HIGH",t:"Morning",x:"Review Myra's care needs assessment — same purpose. Be ready before social worker visits."},
+      {p:"HIGH",t:"Midday",x:"Update care diary with this week's specific incidents — dated, detailed. Useful if appeal needed."},
+      {p:"MEDIUM",t:"Midday",x:"Prepare home at 660 W Bonita Ave — medical equipment visible. Do not over-clean."},
+      {p:"MEDIUM",t:"Afternoon",x:"Confirm Medicare Part B premium amounts for both parents — add to Medi-Cal application if not done."},
+    ]},
+    {day:"THU",tasks:[
+      {p:"URGENT",t:"Morning",x:"Home assessment visit — be present at 660 W Bonita Ave. Bring care summaries, incident list, care diary."},
+      {p:"HIGH",t:"Morning",x:"During assessment: describe worst days. 'Without assistance he cannot safely shower due to fall risk and dominant hand impairment.'"},
+      {p:"HIGH",t:"Morning",x:"During assessment: request maximum hours for protective supervision — Leslie cannot call for help due to speech impairment."},
+      {p:"HIGH",t:"Midday",x:"After assessment: write down all tasks noted, estimated hours, social worker's direct contact."},
+      {p:"MEDIUM",t:"Afternoon",x:"If assessment not yet scheduled: call social worker to confirm date."},
+      {p:"MEDIUM",t:"Afternoon",x:"Call both doctors — final follow-up on SOC 873s. Escalate urgency if nearing 30-day deadline."},
+    ]},
+    {day:"FRI",tasks:[
+      {p:"HIGH",t:"Morning",x:"Check BenefitsCal.com — if additional documents requested, gather and submit same day."},
+      {p:"HIGH",t:"Morning",x:"Call IHSS — confirm DOJ background check is processing. Ask estimated clearance timeline."},
+      {p:"MEDIUM",t:"Midday",x:"Confirm orientation complete and SOC 846 on file. Provider enrollment number issued."},
+      {p:"MEDIUM",t:"Midday",x:"Complete SOC 2255 (Travel Time Agreement) — commuting from LA to Claremont may qualify for compensation."},
+      {p:"LOW",t:"Afternoon",x:"Review Week 3 priorities: awaiting Medi-Cal approval, Notice of Action, first timesheet period."},
+    ]},
+  ]},
+  {label:"WEEK 3",key:"herrick-week3-v2",days:[
+    {day:"MON",tasks:[
+      {p:"URGENT",t:"Morning",x:"Check mail — look for Medi-Cal approval notice and IHSS Notice of Action. Appeal deadlines begin from receipt date."},
+      {p:"URGENT",t:"Morning",x:"Call DPSS Medi-Cal (1-866-613-3777) — if no letter received, confirm status and estimated approval date."},
+      {p:"HIGH",t:"Morning",x:"Call IHSS (1-888-822-9622) — confirm DOJ background check cleared and provider enrollment number issued."},
+      {p:"HIGH",t:"Midday",x:"Call Dr. Okazaki — confirm SOC 873 for Leslie returned to IHSS. At or past 30-day deadline."},
+      {p:"HIGH",t:"Midday",x:"Call Dr. Hathaway — confirm SOC 873 for Myra returned to IHSS. At or past 30-day deadline."},
+      {p:"MEDIUM",t:"Afternoon",x:"Update care diary — continue daily log of all tasks for Leslie and Myra."},
+    ]},
+    {day:"TUE",tasks:[
+      {p:"URGENT",t:"Morning",x:"If Medi-Cal approved: review letter. Note Leslie's Share of Cost and Myra's eligibility status."},
+      {p:"URGENT",t:"Morning",x:"If IHSS Notice of Action received: review authorized hours. If too low, act immediately — 90 days to appeal."},
+      {p:"HIGH",t:"Midday",x:"If hours too low: call social worker and request reassessment. Reference care summaries and care diary."},
+      {p:"HIGH",t:"Midday",x:"If home assessment not yet done: call social worker (1-888-822-9622) and escalate immediately."},
+      {p:"MEDIUM",t:"Afternoon",x:"Confirm provider enrollment number active. Verify account linked to both Leslie and Myra in timesheet portal."},
+      {p:"MEDIUM",t:"Afternoon",x:"Review Leslie's Share of Cost — confirm how it's tracked and what medical expenses count monthly."},
+    ]},
+    {day:"WED",tasks:[
+      {p:"URGENT",t:"Morning",x:"If authorized and enrollment cleared: submit FIRST timesheet on etimesheets.ihss.ca.gov. Do not miss deadline."},
+      {p:"HIGH",t:"Morning",x:"Confirm timesheet submission accepted — look for confirmation email or portal status update."},
+      {p:"HIGH",t:"Midday",x:"Review SOC 2255 (Travel Time Agreement) status — submit to IHSS if not yet done."},
+      {p:"MEDIUM",t:"Midday",x:"Confirm direct deposit (SOC 829) active. First paycheck arrives ~2 weeks after first approved timesheet."},
+      {p:"MEDIUM",t:"Afternoon",x:"Update care diary — document Leslie's speech impairment episodes and Myra's mobility limitations."},
+    ]},
+    {day:"THU",tasks:[
+      {p:"HIGH",t:"Morning",x:"If appealing hours: call 1-800-952-5253 to request State Hearing. Document everything now."},
+      {p:"HIGH",t:"Morning",x:"If appealing: gather care diary, care summaries, new medical documentation from both doctors."},
+      {p:"HIGH",t:"Midday",x:"Call IHSS — confirm both SOC 873s received from doctors. If missing, contact doctors for urgent re-submission."},
+      {p:"MEDIUM",t:"Midday",x:"Check BenefitsCal.com — if Medi-Cal requests documents, upload same day."},
+      {p:"MEDIUM",t:"Afternoon",x:"Confirm Leslie's VA benefits not counted as income in Medi-Cal. Clarify with DPSS if needed."},
+      {p:"LOW",t:"Afternoon",x:"Research elder law attorney in LA or Claremont area — recommended for Medi-Cal estate recovery planning."},
+    ]},
+    {day:"FRI",tasks:[
+      {p:"HIGH",t:"Morning",x:"Weekly IHSS check-in (1-888-822-9622) — confirm enrollment, SOC 873s received, assessment done, hours authorized."},
+      {p:"MEDIUM",t:"Morning",x:"Review IHSS pay stub — confirm hours match timesheet and pay rate is correct ($19.10/hr in LA County)."},
+      {p:"MEDIUM",t:"Midday",x:"Complete SOC 2298 (Live-In Wage Exclusion) — portion of IHSS wages may be excluded from income tax."},
+      {p:"MEDIUM",t:"Midday",x:"Confirm orientation complete and SOC 846 on file. Address any pending enrollment steps today."},
+      {p:"LOW",t:"Afternoon",x:"Plan Month 2 — review Leslie's Share of Cost and set up medical expense tracking system."},
+      {p:"LOW",t:"Afternoon",x:"Update both parents' medical binders with approval letters, case numbers, social worker contacts, and authorized hours."},
+    ]},
+  ]},
+];
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let diary = {};
+let selRec = 0;
+let selDate = new Date().toISOString().split("T")[0];
+let selDur = "15 min";
+let isIncident = false;
+let diaryView = "log";
+let activeWeek = 0;
+let activeDay = 0;
+let planTab_ = "tasks";
+let docsTab_ = "docs";
+let tasksDone = [{},{},{}];
+let notesData = {};
+let docsDone = {};
+
+// ── STORAGE KEYS ──────────────────────────────────────────────────────────────
+const DIARY_KEY   = "herrick-care-diary-v2";
+const NOTES_KEY   = "herrick-schedule-notes-v2";
+const DOCS_KEY    = "herrick-docs-checklist-v2";
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+async function init() {
+  diary     = await store.get(DIARY_KEY, {});
+  notesData = await store.get(NOTES_KEY, {});
+  docsDone  = await store.get(DOCS_KEY, {});
+  for (let i = 0; i < WEEKS.length; i++) {
+    tasksDone[i] = await store.get(WEEKS[i].key, {});
+  }
+  document.getElementById('loading').style.display = 'none';
+  document.getElementById('app').style.display = 'flex';
+  renderDiary();
+  renderDurGrid();
+  updateTaskOptions();
+}
+
+// ── SCREEN NAV ────────────────────────────────────────────────────────────────
+function showScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if (id === 'plan') renderPlan();
+  if (id === 'docs') renderDocs();
+  if (id === 'diary') renderDiary();
+}
+
+// ── FLASH SAVE ────────────────────────────────────────────────────────────────
+function flash(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.innerHTML = '<span class="saved">✓ Saved</span>';
+  setTimeout(() => { el.innerHTML = ''; }, 1800);
+}
+
+// ── DIARY ─────────────────────────────────────────────────────────────────────
+function diaryTab(v, btn) {
+  diaryView = v;
+  document.querySelectorAll('#screen-diary .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('diary-log').style.display     = v === 'log'     ? 'block' : 'none';
+  document.getElementById('diary-history').style.display = v === 'history' ? 'block' : 'none';
+  if (v === 'history') renderHistory();
+  if (v === 'log')     renderEntries();
+}
+
+function selectRecipient(i) {
+  selRec = i;
+  document.getElementById('rec-btn-0').className = 'btn ' + (i === 0 ? 'btn-navy' : 'btn-outline');
+  document.getElementById('rec-btn-1').className = 'btn ' + (i === 1 ? 'btn-navy' : 'btn-outline');
+  ['rec-btn-0','rec-btn-1'].forEach(id => {
+    document.getElementById(id).style.flex = '1';
+    document.getElementById(id).style.padding = '8px 5px';
+  });
+  renderEntries();
+}
+
+function recKey(date, rec) { return date + '__' + rec; }
+
+function renderDiary() {
+  const di = document.getElementById('diary-date');
+  di.value = selDate;
+  di.onchange = (e) => { selDate = e.target.value; renderEntries(); updateRecCounts(); };
+  updateRecCounts();
+  renderEntries();
+  renderDurGrid();
+  updateTaskOptions();
+  const now = new Date();
+  document.getElementById('entry-time').value =
+    String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+}
+
+function updateRecCounts() {
+  [0,1].forEach(i => {
+    const entries = diary[recKey(selDate, i)] || [];
+    document.getElementById('rec-count-' + i).textContent = entries.length + ' entries';
+  });
+}
+
+function renderEntries() {
+  updateRecCounts();
+  const entries = diary[recKey(selDate, selRec)] || [];
+  const container = document.getElementById('diary-entries');
+
+  if (entries.length === 0) {
+    container.innerHTML = '<div class="card" style="text-align:center;color:#9AA8B8;padding:20px 13px;margin-bottom:9px;"><div style="font-size:24px;margin-bottom:5px;">📝</div><div style="font-size:12px;font-weight:600;">No entries yet</div><div style="font-size:10px;margin-top:2px;">Tap below to log care tasks</div></div>';
+    document.getElementById('diary-summary').style.display = 'none';
+    return;
+  }
+
+  const durMin = {"5 min":5,"10 min":10,"15 min":15,"20 min":20,"30 min":30,"45 min":45,"1 hr":60,"1.5 hrs":90,"2 hrs":120,"2+ hrs":120};
+  const totalMin = entries.reduce((s,e) => s + (durMin[e.duration] || 0), 0);
+  const fmtMin = m => m >= 60 ? Math.floor(m/60)+'h'+(m%60>0?' '+m%60+'m':'') : m+'m';
+  const incidents = entries.filter(e => e.incident);
+
+  const sumEl = document.getElementById('diary-summary');
+  sumEl.style.display = 'block';
+  sumEl.style.background = '#1F4E79';
+  sumEl.style.borderRadius = '8px';
+  sumEl.style.padding = '8px 11px';
+  sumEl.style.marginBottom = '9px';
+  document.getElementById('sum-name').textContent = RECIPIENTS[selRec].split(' ')[0] + ' · ' + formatDate(selDate);
+  document.getElementById('sum-count').textContent = entries.length + ' tasks · ' + fmtMin(totalMin) + ' total';
+  const incEl = document.getElementById('sum-incident');
+  if (incidents.length > 0) {
+    incEl.style.display = 'flex';
+    incEl.querySelector('span').textContent = '⚠ ' + incidents.length + ' incident' + (incidents.length > 1 ? 's' : '');
+  } else { incEl.style.display = 'none'; }
+
+  container.innerHTML = entries.map((e, idx) => `
+    <div class="card${e.incident?' incident':''}" style="margin-bottom:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div style="flex:1;">
+          <div style="display:flex;gap:4px;margin-bottom:2px;flex-wrap:wrap;">
+            ${e.incident?'<span class="badge inc">INCIDENT</span>':''}
+            <span class="badge cat">${e.category}</span>
+            <span style="font-size:9.5px;color:#7A90A8;font-weight:600;">${e.time}</span>
+            <span style="font-size:9.5px;color:#7A90A8;">· ${e.duration}</span>
+          </div>
+          <div style="font-size:12.5px;font-weight:600;color:#1A2B3C;">${e.task}</div>
+          ${e.notes?`<div style="font-size:10.5px;color:#666;margin-top:2px;font-style:italic;">${e.notes}</div>`:''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:3px;padding-left:6px;">
+          <button class="btn-blue-sm" onclick="duplicateEntry(${idx})">⇄ ${selRec===0?'Myra':'Leslie'}</button>
+          <button class="btn-red-sm" onclick="deleteEntry(${idx})">✕ Delete</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHistory() {
+  const allDates = [...new Set(Object.keys(diary).map(k => k.split('__')[0]))].sort().reverse();
+  const container = document.getElementById('diary-history');
+  if (allDates.length === 0) {
+    container.innerHTML = '<div class="card" style="text-align:center;color:#9AA8B8;padding:20px;"><div style="font-size:24px;margin-bottom:5px;">📅</div><div style="font-size:12px;font-weight:600;">No entries yet</div></div>';
+    return;
+  }
+  container.innerHTML = allDates.map(date => {
+    const le = diary[recKey(date,0)] || [], me = diary[recKey(date,1)] || [];
+    const hi = [...le,...me].some(e => e.incident);
+    const total = le.length + me.length;
+    const sub = [le.length>0?`Leslie: ${le.length}`:'', me.length>0?`Myra: ${me.length}`:''].filter(Boolean).join('  ·  ');
+    return `<div class="card${hi?' incident':''} clickable" onclick="historyGo('${date}')" style="margin-bottom:6px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><div style="font-size:12px;font-weight:700;color:#1A2B3C;">${formatDate(date)}</div><div style="font-size:9.5px;color:#7A90A8;margin-top:1px;">${sub}</div></div>
+        <div style="display:flex;align-items:center;gap:4px;">
+          ${hi?'<span class="badge inc">INCIDENT</span>':''}
+          <span style="color:#2E75B6;font-size:11px;font-weight:700;">${total} ›</span>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function historyGo(date) {
+  selDate = date;
+  diaryTab('log', document.querySelector('#screen-diary .tab'));
+  renderDiary();
+}
+
+function formatDate(dk) {
+  const [y,m,d] = dk.split('-');
+  return new Date(y, m-1, d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+
+function showAddEntry() {
+  document.getElementById('add-entry-btn').style.display = 'none';
+  document.getElementById('add-entry-form').style.display = 'block';
+  document.getElementById('form-title').textContent = 'New Entry — ' + RECIPIENTS[selRec].split(' ')[0];
+  document.getElementById('incident-chk').classList.remove('checked');
+  document.getElementById('incident-label').style.color = '#445';
+  document.getElementById('incident-label').style.fontWeight = '400';
+  isIncident = false;
+  document.getElementById('entry-notes').value = '';
+  document.getElementById('entry-task').value = '';
+}
+
+function cancelEntry() {
+  document.getElementById('add-entry-btn').style.display = 'block';
+  document.getElementById('add-entry-form').style.display = 'none';
+}
+
+function updateTaskOptions() {
+  const cat = document.getElementById('entry-cat').value;
+  const tasks = TASK_CATS[cat] || [];
+  const sel = document.getElementById('entry-task');
+  sel.innerHTML = '<option value="">— Select task —</option>' + tasks.map(t => `<option value="${t}">${t}</option>`).join('');
+}
+
+function renderDurGrid() {
+  document.getElementById('dur-grid').innerHTML = DURATIONS.map(d =>
+    `<button class="dur-btn${d===selDur?' active':''}" onclick="setDur('${d}',this)">${d}</button>`
+  ).join('');
+}
+
+function setDur(d, btn) {
+  selDur = d;
+  document.querySelectorAll('.dur-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function toggleIncident() {
+  isIncident = !isIncident;
+  const chk = document.getElementById('incident-chk');
+  const lbl = document.getElementById('incident-label');
+  chk.classList.toggle('checked', isIncident);
+  lbl.style.color = isIncident ? '#C0392B' : '#445';
+  lbl.style.fontWeight = isIncident ? '700' : '400';
+}
+
+async function saveEntry() {
+  const task = document.getElementById('entry-task').value;
+  if (!task) { alert('Please select a task before saving.'); return; }
+  const entry = {
+    id: Date.now(),
+    time: document.getElementById('entry-time').value,
+    category: document.getElementById('entry-cat').value,
+    task,
+    duration: selDur,
+    notes: document.getElementById('entry-notes').value.trim(),
+    incident: isIncident
+  };
+  const key = recKey(selDate, selRec);
+  const entries = diary[key] || [];
+  entries.push(entry);
+  entries.sort((a,b) => a.time.localeCompare(b.time));
+  diary[key] = entries;
+  await store.set(DIARY_KEY, diary);
+  flash('diary-saved');
+  cancelEntry();
+  renderEntries();
+  updateRecCounts();
+}
+
+async function deleteEntry(idx) {
+  if (!confirm('Delete this entry?')) return;
+  const key = recKey(selDate, selRec);
+  const entries = diary[key] || [];
+  entries.splice(idx, 1);
+  diary[key] = entries;
+  await store.set(DIARY_KEY, diary);
+  flash('diary-saved');
+  renderEntries();
+  updateRecCounts();
+}
+
+async function duplicateEntry(idx) {
+  const other = selRec === 0 ? 1 : 0;
+  const srcEntries = diary[recKey(selDate, selRec)] || [];
+  const entry = {...srcEntries[idx], id: Date.now()};
+  const key = recKey(selDate, other);
+  const otherEntries = diary[key] || [];
+  otherEntries.push(entry);
+  otherEntries.sort((a,b) => a.time.localeCompare(b.time));
+  diary[key] = otherEntries;
+  await store.set(DIARY_KEY, diary);
+  flash('diary-saved');
+  updateRecCounts();
+  alert('Copied to ' + RECIPIENTS[other].split(' ')[0] + '!');
+}
+
+// ── PLAN ──────────────────────────────────────────────────────────────────────
+function planTab(v, btn) {
+  planTab_ = v;
+  document.querySelectorAll('.tab-light .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('plan-tasks-panel').style.display = v === 'tasks' ? 'block' : 'none';
+  document.getElementById('plan-notes-panel').style.display = v === 'notes' ? 'block' : 'none';
+  if (v === 'notes') renderNotes();
+}
+
+function renderPlan() {
+  const weekTabsEl = document.getElementById('week-tabs');
+  weekTabsEl.innerHTML = WEEKS.map((w,i) => {
+    const total = w.days.reduce((a,d) => a+d.tasks.length, 0);
+    const done  = Object.values(tasksDone[i]).filter(Boolean).length;
+    const pct   = Math.round((done/total)*100);
+    return `<button class="tab${i===activeWeek?' active':''}" onclick="setWeek(${i},this)">${w.label}<div style="font-size:9px;margin-top:1px;color:${i===activeWeek?'#27AE60':'rgba(255,255,255,.4)'};">${pct}%</div></button>`;
+  }).join('');
+
+  const week = WEEKS[activeWeek];
+  document.getElementById('day-tabs').innerHTML = week.days.map((d,i) => {
+    const done   = d.tasks.filter((_,ti) => tasksDone[activeWeek][`${i}-${ti}`]).length;
+    const allDone = done === d.tasks.length;
+    return `<button class="tab${i===activeDay?' active':''}${allDone?' done':''}" onclick="setDay(${i},this)">${d.day}${allDone?'<div style="font-size:7px;color:'+(i===activeDay?'#27AE60':'#7DEFA1')+';">✓</div>':''}</button>`;
+  }).join('');
+
+  const grandTotal = WEEKS.reduce((a,w) => a+w.days.reduce((b,d) => b+d.tasks.length,0),0);
+  const grandDone  = tasksDone.reduce((a,d) => a+Object.values(d).filter(Boolean).length,0);
+  document.getElementById('plan-grand-label').textContent = `Overall — ${grandDone} of ${grandTotal} tasks`;
+  document.getElementById('plan-grand-pct').textContent   = Math.round((grandDone/grandTotal)*100) + '%';
+  document.getElementById('plan-grand-fill').style.width  = Math.round((grandDone/grandTotal)*100) + '%';
+
+  const weekTotal = week.days.reduce((a,d) => a+d.tasks.length,0);
+  const weekDone  = Object.values(tasksDone[activeWeek]).filter(Boolean).length;
+  document.getElementById('plan-week-label').textContent = `${week.label} — ${weekDone} of ${weekTotal}`;
+  document.getElementById('plan-week-pct').textContent   = Math.round((weekDone/weekTotal)*100) + '%';
+  document.getElementById('plan-week-fill').style.width  = Math.round((weekDone/weekTotal)*100) + '%';
+
+  const wNotes = (notesData[`week${activeWeek}`] || []).length;
+  document.getElementById('notes-tab-btn').textContent = '📝 Notes' + (wNotes > 0 ? ` (${wNotes})` : '');
+  document.getElementById('notes-week-label').textContent = week.label + ' Notes';
+
+  renderTasks();
+  if (planTab_ === 'notes') renderNotes();
+}
+
+function setWeek(i) { activeWeek = i; activeDay = 0; renderPlan(); }
+function setDay(i)   { activeDay  = i; renderPlan(); }
+
+function renderTasks() {
+  const day    = WEEKS[activeWeek].days[activeDay];
+  const done   = tasksDone[activeWeek];
+  const dayDone = day.tasks.filter((_,ti) => done[`${activeDay}-${ti}`]).length;
+  const pct    = Math.round((dayDone/day.tasks.length)*100);
+  document.getElementById('plan-tasks-panel').innerHTML = `
+    <div class="card navy" style="margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;">
+      <div><div style="color:white;font-weight:800;font-size:14px;">${day.day}</div><div style="color:rgba(255,255,255,.55);font-size:9px;">${dayDone}/${day.tasks.length} complete</div></div>
+      <div style="background:rgba(255,255,255,.15);border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:white;font-weight:800;font-size:12px;">${pct}%</div>
+    </div>
+    ${day.tasks.map((task,ti) => {
+      const key   = `${activeDay}-${ti}`;
+      const isDone = !!done[key];
+      return `<div class="card${isDone?' green':''} clickable" onclick="toggleTask(${ti})" style="margin-bottom:6px;display:flex;gap:8px;align-items:flex-start;${isDone?'opacity:.6':''}">
+        <div class="chk${isDone?' checked':''}"><span class="chk-mark">✓</span></div>
+        <div style="flex:1;">
+          <div style="display:flex;gap:4px;margin-bottom:2px;flex-wrap:wrap;">
+            <span class="badge ${task.p}">${task.p}</span>
+            <span style="font-size:9px;color:#7A90A8;font-weight:600;">${task.t}</span>
+          </div>
+          <div style="font-size:11.5px;color:${isDone?'#666':'#1A2B3C'};line-height:1.45;text-decoration:${isDone?'line-through':'none'};">${task.x}</div>
+        </div>
+      </div>`;
+    }).join('')}
+  `;
+}
+
+async function toggleTask(ti) {
+  const key = `${activeDay}-${ti}`;
+  tasksDone[activeWeek][key] = !tasksDone[activeWeek][key];
+  await store.set(WEEKS[activeWeek].key, tasksDone[activeWeek]);
+  flash('plan-saved');
+  renderPlan();
+}
+
+function renderNotes() {
+  const wNotes = notesData[`week${activeWeek}`] || [];
+  const list = document.getElementById('notes-list');
+  if (wNotes.length === 0) {
+    list.innerHTML = '<div class="card" style="text-align:center;color:#9AA8B8;padding:18px;margin-bottom:10px;"><div style="font-size:22px;margin-bottom:4px;">📝</div><div style="font-size:12px;font-weight:600;">No notes yet</div></div>';
+  } else {
+    list.innerHTML = wNotes.map((n,i) => `
+      <div class="card" style="margin-bottom:7px;">
+        <div style="display:flex;justify-content:space-between;">
+          <div style="flex:1;">
+            <div style="display:flex;gap:7px;margin-bottom:3px;"><span style="font-size:12px;font-weight:700;color:#1F4E79;">${n.title}</span><span style="font-size:10px;color:#9AA8B8;">${n.date}</span></div>
+            <div style="font-size:12px;color:#333;line-height:1.5;white-space:pre-wrap;">${n.body}</div>
+          </div>
+          <button onclick="deleteNote(${i})" style="background:none;border:none;color:#CCC;font-size:17px;padding:0 0 0 7px;cursor:pointer;">×</button>
+        </div>
+      </div>`).join('');
+  }
+}
+
+function showAddNote()  { document.getElementById('add-note-form').style.display = 'block'; }
+function cancelNote()   {
+  document.getElementById('add-note-form').style.display = 'none';
+  document.getElementById('note-title').value = '';
+  document.getElementById('note-body').value  = '';
+}
+
+async function saveNote() {
+  const body = document.getElementById('note-body').value.trim();
+  if (!body) { alert('Please enter note content before saving.'); return; }
+  const note = {
+    id: Date.now(),
+    title: document.getElementById('note-title').value.trim() || 'Note',
+    body,
+    date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})
+  };
+  const key = `week${activeWeek}`;
+  notesData[key] = [note, ...(notesData[key] || [])];
+  await store.set(NOTES_KEY, notesData);
+  flash('plan-saved');
+  cancelNote();
+  renderNotes();
+  renderPlan();
+}
+
+async function deleteNote(i) {
+  if (!confirm('Delete this note?')) return;
+  const key = `week${activeWeek}`;
+  notesData[key].splice(i, 1);
+  await store.set(NOTES_KEY, notesData);
+  renderNotes();
+  renderPlan();
+}
+
+// ── DOCS ──────────────────────────────────────────────────────────────────────
+function docsTab(v, btn) {
+  docsTab_ = v;
+  document.querySelectorAll('#screen-docs .tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('docs-list').style.display      = v==='docs'      ? 'block' : 'none';
+  document.getElementById('checklist-list').style.display = v==='checklist' ? 'block' : 'none';
+  document.getElementById('contacts-list').style.display  = v==='contacts'  ? 'block' : 'none';
+}
+
+function renderDocs() {
+  const total = DOCS_LIST.length + CHECKLIST_ITEMS.length;
+  const done  = Object.values(docsDone).filter(Boolean).length;
+  const pct   = Math.round((done/total)*100);
+  document.getElementById('docs-prog-label').textContent  = done + ' of ' + total + ' items complete';
+  document.getElementById('docs-prog-pct').textContent    = pct + '%';
+  document.getElementById('docs-prog-fill').style.width   = pct + '%';
+
+  document.getElementById('docs-list').innerHTML = DOCS_LIST.map(doc => {
+    const isDone = !!docsDone['doc-'+doc.id];
+    return `<div class="card${isDone?' green':''} clickable" onclick="toggleDoc('doc-${doc.id}')" style="display:flex;gap:9px;align-items:center;margin-bottom:7px;${isDone?'opacity:.7':''}">
+      <div class="chk${isDone?' checked':''}"><span class="chk-mark">✓</span></div>
+      <div style="font-size:16px;line-height:1;">${doc.icon}</div>
+      <div style="flex:1;"><div style="font-size:12px;font-weight:700;color:${isDone?'#555':'#1A2B3C'};text-decoration:${isDone?'line-through':'none'};">${doc.title}</div><div style="font-size:10px;color:#7A90A8;margin-top:1px;">${doc.sub}</div></div>
+      <div style="font-size:11px;color:#2E75B6;font-weight:700;">${doc.id}</div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('checklist-list').innerHTML =
+    '<div class="card navy" style="margin-bottom:10px;"><div style="color:white;font-weight:800;font-size:13px;">Complete Before Submitting</div><div style="color:rgba(255,255,255,.55);font-size:10px;margin-top:1px;">Tap each item when done</div></div>' +
+    CHECKLIST_ITEMS.map((item,i) => {
+      const isDone = !!docsDone['chk-'+i];
+      return `<div class="card${isDone?' green':''} clickable" onclick="toggleDoc('chk-${i}')" style="display:flex;gap:9px;align-items:center;margin-bottom:7px;${isDone?'opacity:.7':''}">
+        <div class="chk${isDone?' checked':''}"><span class="chk-mark">✓</span></div>
+        <div style="font-size:12px;color:${isDone?'#555':'#1A2B3C'};text-decoration:${isDone?'line-through':'none'};flex:1;">${item}</div>
+      </div>`;
+    }).join('');
+
+  document.getElementById('contacts-list').innerHTML = CONTACTS_LIST.map(([name,num],i) =>
+    `<a href="tel:${num}" style="text-decoration:none;">
+      <div class="card clickable" style="margin-bottom:7px;">
+        <div style="font-size:10px;color:#7A90A8;margin-bottom:2px;">${name}</div>
+        <div style="font-size:16px;font-weight:800;color:#1F4E79;">${CONTACTS_DISPLAY[i]}</div>
+        <div style="font-size:10px;color:#2E75B6;margin-top:2px;">Tap to call</div>
+      </div>
+    </a>`
+  ).join('');
+}
+
+async function toggleDoc(id) {
+  docsDone[id] = !docsDone[id];
+  await store.set(DOCS_KEY, docsDone);
+  flash('docs-saved');
+  renderDocs();
+}
+
+// ── PRINT ─────────────────────────────────────────────────────────────────────
+const DUR_MIN = {"5 min":5,"10 min":10,"15 min":15,"20 min":20,"30 min":30,"45 min":45,"1 hr":60,"1.5 hrs":90,"2 hrs":120,"2+ hrs":120};
+function fmtMin(m) { return m >= 60 ? Math.floor(m/60)+'h'+(m%60>0?' '+m%60+'m':'') : m+'m'; }
+
+function printDay() {
+  const dateLabel = formatDate(selDate);
+  const printed   = new Date().toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+
+  function recipientBlock(recIdx) {
+    const name    = RECIPIENTS[recIdx];
+    const fname   = name.split(' ')[0];
+    const entries = diary[recKey(selDate, recIdx)] || [];
+    const totalMin = entries.reduce((s,e) => s + (DUR_MIN[e.duration]||0), 0);
+    const incidents = entries.filter(e => e.incident);
+    const hasInc = incidents.length > 0;
+
+    const tableRows = entries.length === 0
+      ? `<tr><td colspan="5" style="padding:10pt;font-style:italic;color:#999;">No entries recorded for ${fname} on this date.</td></tr>`
+      : entries.map(e => `
+        <tr class="${e.incident ? 'pr-incident-row' : ''}">
+          <td style="white-space:nowrap;font-variant-numeric:tabular-nums;">${e.time}</td>
+          <td>
+            ${e.incident ? '<div class="pr-flag">⚠ Incident</div>' : ''}
+            <div class="pr-cat">${e.category}</div>
+            <div style="font-weight:600;color:#111;margin-top:1pt;">${e.task}</div>
+            ${e.notes ? `<div class="pr-notes-cell">${e.notes}</div>` : ''}
+          </td>
+          <td style="white-space:nowrap;">${e.duration}</td>
+        </tr>`).join('');
+
+    return `
+      <div class="pr-recipient">
+        <div>
+          <div class="pr-rec-name">${name}</div>
+          <div class="pr-rec-sub">Care Recipient · IHSS</div>
+        </div>
+        <div class="pr-rec-stat">
+          ${entries.length} task${entries.length !== 1 ? 's' : ''}
+          <span>${fmtMin(totalMin)} total</span>
+        </div>
+      </div>
+      ${hasInc ? `<div class="pr-incident-banner">⚠ ${incidents.length} incident${incidents.length>1?'s':''} recorded — see highlighted rows</div>` : ''}
+      <table class="pr-table">
+        <thead>
+          <tr>
+            <th style="width:52pt;">Time</th>
+            <th>Task / Notes</th>
+            <th style="width:46pt;">Duration</th>
+          </tr>
+        </thead>
+        <tbody>${tableRows}</tbody>
+      </table>
+      <div class="pr-totals">
+        <div class="pr-total-cell">
+          <div class="pr-total-label">Tasks logged</div>
+          <div class="pr-total-val">${entries.length}</div>
+        </div>
+        <div class="pr-total-cell">
+          <div class="pr-total-label">Time on care</div>
+          <div class="pr-total-val">${fmtMin(totalMin)}</div>
+        </div>
+        <div class="pr-total-cell">
+          <div class="pr-total-label">Incidents</div>
+          <div class="pr-total-val" style="color:${hasInc?'#C0392B':'#27AE60'};">${incidents.length}</div>
+        </div>
+        <div class="pr-total-cell">
+          <div class="pr-total-label">Categories</div>
+          <div class="pr-total-val">${[...new Set(entries.map(e=>e.category))].length}</div>
+        </div>
+      </div>`;
+  }
+
+  const html = `
+    <div class="pr-page">
+      <div class="pr-letterhead">
+        <div>
+          <div class="pr-org">Herrick Family · IHSS Care Record</div>
+          <div class="pr-title">Daily Care Log</div>
+          <div class="pr-sub">Reed Herrick, Caregiver · 660 W Bonita Ave, Claremont CA 91711</div>
+        </div>
+        <div class="pr-meta">
+          <strong>${dateLabel}</strong><br>
+          Printed ${printed}
+        </div>
+      </div>
+
+      ${recipientBlock(0)}
+
+      <div class="pr-recipient-gap"></div>
+
+      ${recipientBlock(1)}
+
+      <div class="pr-sig">
+        <div class="pr-sig-field">
+          <div class="pr-sig-line"></div>
+          <div class="pr-sig-label">Caregiver Signature — Reed Herrick</div>
+        </div>
+        <div class="pr-sig-field">
+          <div class="pr-sig-line"></div>
+          <div class="pr-sig-label">Date Signed</div>
+        </div>
+        <div class="pr-sig-field">
+          <div class="pr-sig-line"></div>
+          <div class="pr-sig-label">Recipient / Witness (optional)</div>
+        </div>
+      </div>
+
+      <div class="pr-footer">
+        <span>Herrick Family · IHSS Care Documentation · Confidential</span>
+        <span>Page 1 of 1</span>
+      </div>
+    </div>`;
+
+  document.getElementById('print-area').innerHTML = html;
+  window.print();
+}
+
+// ── START ─────────────────────────────────────────────────────────────────────
+init();
+
+// ── SERVICE WORKER REGISTRATION ───────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
