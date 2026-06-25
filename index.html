@@ -411,17 +411,17 @@ textarea{resize:vertical;}
 <div id="print-area"></div>
 
 <script>
-// ── STORAGE (window.storage API — persists across sessions) ──────────────────
+// ── STORAGE (localStorage — works in real browsers and PWAs) ─────────────────
 const store = {
   async get(key, def = {}) {
     try {
-      const r = await window.storage.get(key);
-      return r ? JSON.parse(r.value) : def;
+      const r = localStorage.getItem(key);
+      return r ? JSON.parse(r) : def;
     } catch { return def; }
   },
   async set(key, val) {
     try {
-      await window.storage.set(key, JSON.stringify(val));
+      localStorage.setItem(key, JSON.stringify(val));
     } catch (e) { alert('Could not save: ' + e.message); }
   }
 };
